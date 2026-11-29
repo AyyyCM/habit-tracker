@@ -83,11 +83,11 @@ class DayStatusTest {
     }
 
     @Test
-    fun `days before the habit existed are still judged like any other past day`() {
+    fun `days before the habit existed are pending so a fresh habit shows no past lapses`() {
         val h = habit(createdEpochDay = 19_990L)
-        assertEquals(DayStatus.LAPSE, dayStatus(h, 19_989L, null, today))
+        assertEquals(DayStatus.PENDING, dayStatus(h, 19_989L, null, today))
         val w = habit(kind = HabitKind.WEAN, createdEpochDay = 19_990L)
-        assertEquals(DayStatus.SUCCESS, dayStatus(w, 19_989L, null, today))
+        assertEquals(DayStatus.PENDING, dayStatus(w, 19_989L, null, today))
     }
 
     // --- cell labels ---
