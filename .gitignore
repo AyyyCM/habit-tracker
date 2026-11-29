@@ -1,0 +1,15 @@
+# Build outputs
+build/
+.gradle/
+.kotlin/
+.idea/
+captures/
+
+# Local secrets — never commit
+signing.properties
+local.properties
+*.jks
+*.keystore
+
+# OS
+.DS_Store

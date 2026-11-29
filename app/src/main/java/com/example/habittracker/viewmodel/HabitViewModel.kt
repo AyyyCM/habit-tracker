@@ -1,0 +1,166 @@
+package com.example.habittracker.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.habittracker.data.Habit
+import com.example.habittracker.data.HabitEntry
+import com.example.habittracker.data.HabitKind
+import com.example.habittracker.data.HabitRepository
+import com.example.habittracker.data.HabitStore
+import com.example.habittracker.data.HabitUnit
+import com.example.habittracker.data.PasswordCrypto
+import com.example.habittracker.data.Tally
+import com.example.habittracker.ui.theme.AppTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+enum class ViewMode { YEAR, MONTH, GRAPH }
+
+data class UiState(
+    val habits: List<Habit> = emptyList(),
+    val archivedHabits: List<Habit> = emptyList(),
+    val activeHabitId: String? = null,
+    val entries: Map<String, HabitEntry> = emptyMap(),
+    val viewMode: ViewMode = ViewMode.MONTH,
+    val themeMode: AppTheme = AppTheme.SYSTEM,
+    val loaded: Boolean = false,
+) {
+    val activeHabit: Habit? get() = habits.firstOrNull { it.id == activeHabitId }
+}
+
+class HabitViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val repo = HabitRepository(File(app.filesDir, "habit_store.json"))
+    private var store: HabitStore = HabitStore()
+
+    private val _state = MutableStateFlow(UiState())
+    val state: StateFlow<UiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            store = withContext(Dispatchers.IO) { repo.load() }
+            emit()
+        }
+    }
+
+    private fun emit() {
+        val current = _state.value
+        val activeId = current.activeHabitId?.takeIf { id -> store.habits.any { it.id == id && !it.archived } }
+            ?: store.habits.firstOrNull { !it.archived }?.id
+        _state.value = UiState(
+            habits = store.habits.filter { !it.archived },
+            archivedHabits = store.habits.filter { it.archived },
+            activeHabitId = activeId,
+            entries = store.entries,
+            viewMode = current.viewMode,
+            themeMode = AppTheme.parse(store.settings.theme),
+            loaded = true,
+        )
+    }
+
+    private fun commit(transform: (HabitStore) -> HabitStore) {
+        store = transform(store)
+        val snapshot = store
+        viewModelScope.launch(Dispatchers.IO) { repo.save(snapshot) }
+        emit()
+    }
+
+    fun setActiveHabit(id: String) {
+        _state.value = _state.value.copy(activeHabitId = id)
+    }
+
+    fun setViewMode(mode: ViewMode) {
+        _state.value = _state.value.copy(viewMode = mode)
+    }
+
+    fun setThemeMode(theme: AppTheme) {
+        _state.value = _state.value.copy(themeMode = theme)
+        commit { it.copy(settings = it.settings.copy(theme = theme.name.lowercase())) }
+    }
+
+    fun addHabit(
+        name: String,
+        kind: HabitKind,
+        unit: HabitUnit,
+        customUnit: String,
+        colorHex: String,
+        dailyGoal: Double,
+        tallyStep: Int,
+        motivation: String,
+        deterrent: String,
+    ) {
+        val habit = Habit(
+            name = name.trim(),
+            kind = kind,
+            unit = unit,
+            customUnit = customUnit.trim(),
+            colorHex = colorHex,
+            dailyGoal = dailyGoal,
+            tallyStep = tallyStep,
+            motivation = motivation.trim(),
+            deterrent = deterrent.trim(),
+        )
+        commit { it.copy(habits = it.habits + habit) }
+        setActiveHabit(habit.id)
+    }
+
+    fun archiveHabit(id: String) = commit { s ->
+        s.copy(habits = s.habits.map { if (it.id == id) it.copy(archived = true) else it })
+    }
+
+    /** Password-encrypted backup file bytes (PBKDF2 → AES-GCM, portable across devices). */
+    fun exportBackup(password: String): ByteArray =
+        PasswordCrypto.encrypt(repo.exportJson(store).toByteArray(Charsets.UTF_8), password)
+
+    /** Decrypt a backup file with [password] and replace the store. @return false on wrong password / bad file. */
+    fun importBackup(blob: ByteArray, password: String): Boolean {
+        val text = try {
+            String(PasswordCrypto.decrypt(blob, password), Charsets.UTF_8)
+        } catch (_: Exception) {
+            return false
+        }
+        if (!repo.importJson(text)) return false
+        viewModelScope.launch {
+            store = withContext(Dispatchers.IO) { repo.load() }
+            emit()
+        }
+        return true
+    }
+
+    fun unarchiveHabit(id: String) {
+        commit { s ->
+            s.copy(habits = s.habits.map { if (it.id == id) it.copy(archived = false) else it })
+        }
+        setActiveHabit(id)
+    }
+
+    fun updateHabit(habit: Habit) = commit { s ->
+        s.copy(habits = s.habits.map { if (it.id == habit.id) habit else it })
+    }
+
+    fun deleteHabit(id: String) = commit { s ->
+        s.copy(
+            habits = s.habits.filterNot { it.id == id },
+            entries = s.entries.filterKeys { key -> !key.startsWith("$id|") },
+        )
+    }
+
+    /**
+     * Tap on a day cell. BUILD habits: add one tally step (e.g. +10 min).
+     * WEAN habits: mark the day green/"true".
+     */
+    fun tapDay(habitId: String, epochDay: Long) = commit { s -> Tally.tap(s, habitId, epochDay) }
+
+    /**
+     * Long-press on a day cell. BUILD habits: mark an untallied day as a failed
+     * lapse (red ✗), remove one tally step from a tallied day, or clear a lapse
+     * mark. WEAN habits: record a fail tally, turning the day red.
+     */
+    fun longPressDay(habitId: String, epochDay: Long) = commit { s -> Tally.longPress(s, habitId, epochDay) }
+}
