@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -33,10 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.example.habittracker.data.Habit
 import com.example.habittracker.data.HabitKind
 import com.example.habittracker.data.HabitUnit
-import com.example.habittracker.ui.theme.HabitPalette
-import com.example.habittracker.ui.theme.colorFromHex
+import com.example.habittracker.ui.theme.HabitEmojis
 
-/** Create or edit a habit: name, build/wean kind, unit (with custom label), tally step, and color. */
+/** Create or edit a habit: name, build/wean kind, unit (with custom label), tally step, and emoji. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HabitDialog(
@@ -48,7 +48,7 @@ fun HabitDialog(
         kind: HabitKind,
         unit: HabitUnit,
         customUnit: String,
-        colorHex: String,
+        emoji: String,
         dailyGoal: Double,
         tallyStep: Int,
         motivation: String,
@@ -61,7 +61,7 @@ fun HabitDialog(
     var kind by remember(initial) { mutableStateOf(initial?.kind ?: HabitKind.BUILD) }
     var unit by remember(initial) { mutableStateOf(initial?.unit ?: HabitUnit.MINUTES) }
     var customUnit by remember(initial) { mutableStateOf(initial?.customUnit ?: "") }
-    var colorHex by remember(initial) { mutableStateOf(initial?.colorHex ?: HabitPalette[5]) }
+    var emoji by remember(initial) { mutableStateOf(initial?.emoji ?: HabitEmojis[0]) }
     var goalText by remember(initial) {
         mutableStateOf(initial?.dailyGoal?.toString() ?: if (initial?.kind == HabitKind.WEAN) "0" else "1")
     }
@@ -70,7 +70,7 @@ fun HabitDialog(
     var deterrent by remember(initial) { mutableStateOf(initial?.deterrent ?: "") }
     val unitLabel = if (unit == HabitUnit.CUSTOM) customUnit.ifBlank { "units" } else unit.label
     val goalLabel = if (kind == HabitKind.WEAN) {
-        "Daily target ($unitLabel/day — graph goal line only; any fail tally is a red ✗)"
+        "Daily target ($unitLabel/day — graph goal line only; any fail tally turns the day red)"
     } else {
         "Daily target ($unitLabel/day — cells go green at/above this)"
     }
@@ -165,7 +165,7 @@ fun HabitDialog(
                         .padding(top = 12.dp),
                 )
                 Text(
-                    "Color",
+                    "Emoji",
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                 )
@@ -173,20 +173,23 @@ fun HabitDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    HabitPalette.forEach { hex ->
-                        val selected = colorHex == hex
+                    HabitEmojis.forEach { e ->
+                        val selected = emoji == e
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(colorFromHex(hex))
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent)
                                 .border(
-                                    width = if (selected) 3.dp else 1.dp,
+                                    width = if (selected) 2.dp else 1.dp,
                                     color = if (selected) MaterialTheme.colorScheme.primary else Color.Gray,
-                                    shape = CircleShape,
+                                    shape = RoundedCornerShape(8.dp),
                                 )
-                                .clickable { colorHex = hex },
-                        )
+                                .clickable { emoji = e },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(e, style = MaterialTheme.typography.titleMedium)
+                        }
                     }
                 }
             }
@@ -200,7 +203,7 @@ fun HabitDialog(
                         kind,
                         unit,
                         customUnit,
-                        colorHex,
+                        emoji,
                         goalText.toDoubleOrNull() ?: 0.0,
                         tallyText.toIntOrNull()?.coerceAtLeast(1) ?: 1,
                         motivation,

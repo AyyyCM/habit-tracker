@@ -110,5 +110,46 @@ class TallyTest {
         val s = store(buildHabit)
         assertEquals(s, Tally.tap(s, "nope", 20_000L))
         assertEquals(s, Tally.longPress(s, "nope", 20_000L))
+        assertEquals(s, Tally.reset(s, "nope", 20_000L))
+    }
+
+    // --- double-tap reset: set the day back to N/A ---
+
+    @Test
+    fun `reset removes a build tally, putting the day back to no mark`() {
+        var s = store(buildHabit, 20_000L to entry("h1", 20_000L, 30))
+        s = Tally.reset(s, "h1", 20_000L)
+        assertNull(s.entryFor("h1", 20_000L))
+    }
+
+    @Test
+    fun `reset removes a build lapse mark`() {
+        var s = store(buildHabit, 20_000L to entry("h1", 20_000L, 0, lapsed = true))
+        s = Tally.reset(s, "h1", 20_000L)
+        assertNull(s.entryFor("h1", 20_000L))
+    }
+
+    @Test
+    fun `reset removes a wean fail tally or success tick`() {
+        var s = store(weanHabit, 20_000L to entry("h2", 20_000L, 3))
+        assertNull(Tally.reset(s, "h2", 20_000L).entryFor("h2", 20_000L))
+        s = store(weanHabit, 20_001L to entry("h2", 20_001L, 0, success = true))
+        assertNull(Tally.reset(s, "h2", 20_001L).entryFor("h2", 20_001L))
+    }
+
+    @Test
+    fun `reset on an already empty day is a no-op`() {
+        val s = store(buildHabit)
+        assertEquals(s, Tally.reset(s, "h1", 20_000L))
+    }
+
+    @Test
+    fun `after a reset the day can be ticked off again`() {
+        var s = store(buildHabit)
+        s = Tally.tap(s, "h1", 20_000L)          // misclick
+        s = Tally.reset(s, "h1", 20_000L)         // undo to no mark
+        assertNull(s.entryFor("h1", 20_000L))
+        s = Tally.tap(s, "h1", 20_000L)           // tick it off properly
+        assertEquals(10, s.entryFor("h1", 20_000L)?.value)
     }
 }

@@ -117,8 +117,8 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
     // First launch with an empty store: onboarding instead of the calendar.
     if (state.loaded && state.habits.isEmpty() && state.archivedHabits.isEmpty()) {
         OnboardingScreen(
-            onSave = { name, kind, unit, customUnit, colorHex, dailyGoal, tallyStep, motivation, deterrent ->
-                vm.addHabit(name, kind, unit, customUnit, colorHex, dailyGoal, tallyStep, motivation, deterrent)
+            onSave = { name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent ->
+                vm.addHabit(name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent)
             },
         )
         return
@@ -143,12 +143,14 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                         onYearChange = { year = it },
                         onDayTap = { vm.tapDay(state.activeHabitId!!, it) },
                         onDayLongPress = { vm.longPressDay(state.activeHabitId!!, it) },
+                        onDayDoubleTap = { vm.clearDay(state.activeHabitId!!, it) },
                     )
                     ViewMode.MONTH -> MonthPagerScreen(
                         habit = state.activeHabit!!,
                         entries = state.entries,
                         onDayTap = { vm.tapDay(state.activeHabitId!!, it) },
                         onDayLongPress = { vm.longPressDay(state.activeHabitId!!, it) },
+                        onDayDoubleTap = { vm.clearDay(state.activeHabitId!!, it) },
                     )
                     ViewMode.GRAPH -> GraphScreen(
                         habit = state.activeHabit!!,
@@ -188,7 +190,7 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                         title = {
                             val habit = state.activeHabit
                             if (habit != null) {
-                                Text("${habit.name}  ·  ${habit.unitLabel}")
+                                Text("${habit.emoji} ${habit.name}  ·  ${habit.unitLabel}")
                             } else {
                                 Text("Habit Calendar")
                             }
@@ -232,8 +234,8 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
         HabitDialog(
             title = "New habit",
             onDismiss = { showAddHabit = false },
-            onSave = { name, kind, unit, customUnit, colorHex, dailyGoal, tallyStep, motivation, deterrent ->
-                vm.addHabit(name, kind, unit, customUnit, colorHex, dailyGoal, tallyStep, motivation, deterrent)
+            onSave = { name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent ->
+                vm.addHabit(name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent)
                 showAddHabit = false
             },
         )
@@ -244,14 +246,14 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
             title = "Edit habit",
             initial = editing,
             onDismiss = { editingHabit = null },
-            onSave = { name, kind, unit, customUnit, colorHex, dailyGoal, tallyStep, motivation, deterrent ->
+            onSave = { name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent ->
                 vm.updateHabit(
                     editing.copy(
                         name = name.trim(),
                         kind = kind,
                         unit = unit,
                         customUnit = customUnit,
-                        colorHex = colorHex,
+                        emoji = emoji,
                         dailyGoal = dailyGoal,
                         tallyStep = tallyStep,
                         motivation = motivation.trim(),

@@ -4,7 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,7 @@ import com.example.habittracker.data.HabitStore
 import com.example.habittracker.data.dayCellLabel
 import com.example.habittracker.data.dayStatus
 import com.example.habittracker.ui.common.CarrotStickFooter
+import com.example.habittracker.ui.common.StatsFooter
 import com.example.habittracker.ui.common.rememberPopScale
 import com.example.habittracker.ui.theme.LapseRed
 import com.example.habittracker.ui.theme.PartialGreen
@@ -61,8 +63,9 @@ private const val PAGE_COUNT = 1200 // +/- 50 years of months around today
  * Scrollable month view: swipe (or use the chevrons) horizontally to move
  * between months. Tap a day to tally it (WEAN habits: mark it green/true).
  * Long-press: WEAN records a red fail tally; BUILD marks an untallied day as a
- * red ✗ lapse (or untallies a tallied day). Cells are green when the target is
- * met, light green when done but under target, red when lapsed.
+ * red lapse (or untallies a tallied day). Double-tap resets the day back to
+ * N/A (undo for a misclick). Cells are green when the target is met, light
+ * green when done but under target, red when lapsed.
  */
 @Composable
 fun MonthPagerScreen(
@@ -70,6 +73,7 @@ fun MonthPagerScreen(
     entries: Map<String, HabitEntry>,
     onDayTap: (Long) -> Unit,
     onDayLongPress: (Long) -> Unit,
+    onDayDoubleTap: (Long) -> Unit,
 ) {
     val anchor = YearMonth.now()
     val pagerState = rememberPagerState(initialPage = ANCHOR_PAGE) { PAGE_COUNT }
@@ -127,9 +131,11 @@ fun MonthPagerScreen(
                 todayEpochDay = todayEpochDay,
                 onDayTap = onDayTap,
                 onDayLongPress = onDayLongPress,
+                onDayDoubleTap = onDayDoubleTap,
             )
         }
 
+        StatsFooter(habit, entries)
         CarrotStickFooter(habit)
     }
 }
@@ -143,6 +149,7 @@ private fun MonthGrid(
     todayEpochDay: Long,
     onDayTap: (Long) -> Unit,
     onDayLongPress: (Long) -> Unit,
+    onDayDoubleTap: (Long) -> Unit,
 ) {
     val firstBlank = CalendarMath.firstWeekdayIndexMondayFirst(yearMonth.year, yearMonth.monthValue)
     val days = CalendarMath.daysInMonth(yearMonth.year, yearMonth.monthValue)
@@ -171,11 +178,12 @@ private fun MonthGrid(
                             popKey = epochDay,
                             day = day,
                             status = status,
-                            label = dayCellLabel(habit, status, entry),
+                            label = dayCellLabel(entry),
                             entry = entry,
                             isToday = isToday,
                             onTap = { onDayTap(epochDay) },
                             onLongPress = { onDayLongPress(epochDay) },
+                            onDoubleTap = { onDayDoubleTap(epochDay) },
                         )
                     }
                 }
@@ -198,6 +206,7 @@ private fun RowScope.MonthDayCell(
     isToday: Boolean,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
+    onDoubleTap: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val background = when (status) {
@@ -224,7 +233,13 @@ private fun RowScope.MonthDayCell(
                 color = if (isToday) scheme.primary else scheme.outlineVariant,
             )
             .background(animatedBackground)
-            .combinedClickable(onClick = onTap, onLongClick = onLongPress)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { onTap() },
+                    onLongPress = { onLongPress() },
+                    onDoubleTap = { onDoubleTap() },
+                )
+            }
             .padding(4.dp),
         contentAlignment = Alignment.Center,
     ) {

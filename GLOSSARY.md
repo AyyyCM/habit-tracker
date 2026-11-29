@@ -1,12 +1,16 @@
 # Habit Tracker
 
-Language for the habit-tracking app: what a habit is, how days are marked, and what the colors mean.
+Language for the habit-tracking app: what a habit is, how days are marked, and the emoji that represents each habit.
 
 ## Language
 
 **Habit**:
-A recurring behaviour to track, with a **Kind**, a **Daily target**, a **Tally step**, and a carrot/stick motivation pair.
+A recurring behaviour to track, with an **Emoji**, a **Kind**, a **Daily target**, a **Tally step**, and a carrot/stick motivation pair.
 _Avoid_: routine, goal (alone)
+
+**Emoji**:
+The single emoji that represents a **Habit** in the drawer, titles, and pickers (chosen from a fixed palette when creating/editing).
+_Avoid_: color, icon, avatar
 
 **Kind**:
 Whether the habit is built up (do more of it) or weaned off (do less of it).
@@ -21,8 +25,16 @@ The units added to a day each time its cell is tapped (e.g. 10 for a "10-minute 
 _Avoid_: increment, unit size
 
 **Day mark**:
-What a calendar cell shows for a day: a tick (✓) for a green day, a cross (✗) for a red day, or a count (the tally / fail count).
+What a calendar cell shows for a day: always the day's tally count (0 for an explicit lapse or a wean "true" day); the cell's color carries the status (green / light green / red) — never a tick or cross.
 _Avoid_: entry, value, stamp
+
+**Tally stats**:
+The sums shown under the calendar: the **Daily target** plus the tally for the current week (Monday-first), month, year, and all time.
+_Avoid_: totals, counters, summary
+
+**N/A day**:
+A day with no mark at all — double-tapping a day cell resets it to N/A, undoing a misclick so the day can be ticked off properly afterwards.
+_Avoid_: empty day, cleared day, reset
 
 **Lapse**:
 A red day — a build day with no tally or an explicit ✗ mark, or a wean day with a fail tally (shown as ✗ plus the count).

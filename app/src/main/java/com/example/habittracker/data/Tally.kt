@@ -5,13 +5,16 @@ package com.example.habittracker.data
  * the ViewModel just commits the result.
  *
  * BUILD habit (reading, exercise): tap adds one tally step (clearing any lapse
- * mark). Long-press on an untallied day marks it as a failed lapse (red ✗,
+ * mark). Long-press on an untallied day marks it as a failed lapse (red,
  * [HabitEntry.lapsed]); on a tallied day it removes one tally step (entry
  * deleted at zero); on a lapsed day it clears the lapse mark.
  *
  * WEAN habit (smoking): tap marks the day green/"true" ([HabitEntry.success],
  * clearing any fail tally), long-press records a fail — one more tally step of
  * slipping, which turns the day red.
+ *
+ * Double-tap (reset) wipes the day's mark entirely, putting it back to N/A —
+ * the undo for a misclick, so the day can be ticked off properly afterwards.
  */
 object Tally {
 
@@ -41,6 +44,12 @@ object Tally {
                 ))
             )
         }
+    }
+
+    /** Double-tap on a day cell: remove any mark, setting the day back to N/A. */
+    fun reset(store: HabitStore, habitId: String, epochDay: Long): HabitStore {
+        val key = HabitStore.entryKey(habitId, epochDay)
+        return if (key in store.entries) store.copy(entries = store.entries - key) else store
     }
 
     /** Long-press on a day cell. */

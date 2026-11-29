@@ -1,7 +1,5 @@
 package com.example.habittracker.ui.drawer
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
@@ -33,7 +30,6 @@ import com.example.habittracker.data.Habit
 import com.example.habittracker.data.HabitKind
 import com.example.habittracker.data.unitLabel
 import com.example.habittracker.ui.theme.AppTheme
-import com.example.habittracker.ui.theme.colorFromHex
 
 /**
  * The burger-menu side drawer: every habit, grouped into "building up"
@@ -171,7 +167,7 @@ fun HabitDrawer(
 
             item {
                 Text(
-                    text = "Tap a day = tally / ✓  ·  long-press = ✗ fail / untally",
+                    text = "Tap a day = tally  ·  long-press = fail / untally  ·  double-tap = reset to N/A",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
@@ -226,11 +222,7 @@ private fun HabitDrawerItem(
             selected = selected,
             onClick = onSelect,
             icon = {
-                Box(
-                    Modifier
-                        .size(16.dp)
-                        .background(colorFromHex(habit.colorHex), CircleShape),
-                )
+                Text(habit.emoji, style = MaterialTheme.typography.titleMedium)
             },
             badge = { Text(habit.unitLabel) },
             modifier = Modifier.weight(1f),

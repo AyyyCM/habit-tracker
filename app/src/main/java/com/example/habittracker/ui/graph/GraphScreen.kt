@@ -46,7 +46,6 @@ import com.example.habittracker.data.Habit
 import com.example.habittracker.data.HabitEntry
 import com.example.habittracker.data.HabitKind
 import com.example.habittracker.data.unitLabel
-import com.example.habittracker.ui.theme.colorFromHex
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -106,7 +105,6 @@ fun GraphScreen(
     var offsetDays by remember { mutableFloatStateOf(0f) }
     var viewWidth by remember { mutableFloatStateOf(0f) }
 
-    val habitColor = colorFromHex(habit.colorHex)
     val total = CumulativeSeries.total(entries, habit.id)
     val startCum = cumAt[from] ?: 0.0
     val todayCum = cumAt[today] ?: 0.0
@@ -123,7 +121,7 @@ fun GraphScreen(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    habit.name,
+                    "${habit.emoji} ${habit.name}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 )

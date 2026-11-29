@@ -49,11 +49,10 @@ class DayStatusTest {
     }
 
     @Test
-    fun `build explicit lapse mark is a red x even on a future day`() {
+    fun `build explicit lapse mark is red even on a future day`() {
         val h = habit()
         assertEquals(DayStatus.LAPSE, dayStatus(h, today - 1, entry(0, lapsed = true), today))
         assertEquals(DayStatus.LAPSE, dayStatus(h, today + 1, entry(0, today + 1, lapsed = true), today))
-        assertEquals("✗", dayCellLabel(h, DayStatus.LAPSE, entry(0, lapsed = true)))
     }
 
     // --- WEAN: tick or within-limit tally = green, over-limit tally = red ---
@@ -90,23 +89,21 @@ class DayStatusTest {
         assertEquals(DayStatus.PENDING, dayStatus(w, 19_989L, null, today))
     }
 
-    // --- cell labels ---
+    // --- cell labels: always the tally count; color carries the status ---
 
     @Test
-    fun `wean success shows a tick and wean lapse shows a cross with the fail count`() {
+    fun `cell label is the tally count on green, light green, and red days alike`() {
+        val b = habit()
+        assertEquals("30", dayCellLabel(entry(30)))
+        assertEquals("10", dayCellLabel(entry(10)))
+        assertEquals("0", dayCellLabel(entry(0, lapsed = true)))
         val w = habit(kind = HabitKind.WEAN)
-        assertEquals("✓", dayCellLabel(w, DayStatus.SUCCESS, null))
-        assertEquals("✓", dayCellLabel(w, DayStatus.SUCCESS, entry(0, success = true)))
-        assertEquals("✗3", dayCellLabel(w, DayStatus.LAPSE, entry(3)))
-        assertEquals("✗1", dayCellLabel(w, DayStatus.LAPSE, entry(1)))
+        assertEquals("0", dayCellLabel(entry(0, success = true)))
+        assertEquals("3", dayCellLabel(entry(3)))
     }
 
     @Test
-    fun `build shows a tick on green, the tally on light green, an x on red`() {
-        val b = habit()
-        assertEquals("✓", dayCellLabel(b, DayStatus.SUCCESS, entry(30)))
-        assertEquals("10", dayCellLabel(b, DayStatus.PARTIAL, entry(10)))
-        assertEquals("✗", dayCellLabel(b, DayStatus.LAPSE, null))
-        assertNull(dayCellLabel(b, DayStatus.PENDING, null))
+    fun `cell label is null when the day has no mark`() {
+        assertNull(dayCellLabel(null))
     }
 }

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -36,8 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.habittracker.data.HabitKind
 import com.example.habittracker.data.HabitUnit
-import com.example.habittracker.ui.theme.HabitPalette
-import com.example.habittracker.ui.theme.colorFromHex
+import com.example.habittracker.ui.theme.HabitEmojis
 
 /**
  * First-launch onboarding, shown only when the store has no habits at all:
@@ -52,7 +51,7 @@ fun OnboardingScreen(
         kind: HabitKind,
         unit: HabitUnit,
         customUnit: String,
-        colorHex: String,
+        emoji: String,
         dailyGoal: Double,
         tallyStep: Int,
         motivation: String,
@@ -63,7 +62,7 @@ fun OnboardingScreen(
     var kind by remember { mutableStateOf(HabitKind.BUILD) }
     var unit by remember { mutableStateOf(HabitUnit.MINUTES) }
     var customUnit by remember { mutableStateOf("") }
-    var colorHex by remember { mutableStateOf(HabitPalette[5]) }
+    var emoji by remember { mutableStateOf(HabitEmojis[0]) }
     var goalText by remember { mutableStateOf("1") }
     var tallyText by remember { mutableStateOf("1") }
     var motivation by remember { mutableStateOf("") }
@@ -130,7 +129,7 @@ fun OnboardingScreen(
         OutlinedTextField(
             value = goalText,
             onValueChange = { goalText = it.filter { c -> c.isDigit() || c == '.' || c == '-' }.take(8) },
-            label = { Text(if (kind == HabitKind.WEAN) "Daily target ($unitLabel/day, graph only — any fail is red ✗)" else "Daily target ($unitLabel/day — green at/above this)") },
+            label = { Text(if (kind == HabitKind.WEAN) "Daily target ($unitLabel/day, graph only — any fail turns the day red)" else "Daily target ($unitLabel/day — green at/above this)") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth(),
@@ -150,21 +149,25 @@ fun OnboardingScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text("Color", style = MaterialTheme.typography.labelMedium)
+        Text("Emoji", style = MaterialTheme.typography.labelMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            HabitPalette.forEach { hex ->
+            HabitEmojis.forEach { e ->
+                val selected = emoji == e
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(colorFromHex(hex))
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent)
                         .border(
-                            width = if (colorHex == hex) 3.dp else 1.dp,
-                            color = if (colorHex == hex) MaterialTheme.colorScheme.primary else Color.Gray,
-                            shape = CircleShape,
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else Color.Gray,
+                            shape = RoundedCornerShape(8.dp),
                         )
-                        .clickable { colorHex = hex },
-                )
+                        .clickable { emoji = e },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(e, style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
 
@@ -172,7 +175,7 @@ fun OnboardingScreen(
             enabled = name.isNotBlank(),
             onClick = {
                 onSave(
-                    name, kind, unit, customUnit, colorHex,
+                    name, kind, unit, customUnit, emoji,
                     goalText.toDoubleOrNull() ?: 0.0,
                     tallyText.toIntOrNull()?.coerceAtLeast(1) ?: 1,
                     motivation, deterrent,

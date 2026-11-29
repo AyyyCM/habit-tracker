@@ -10,11 +10,8 @@ val PartialGreen = Color(0xFFA7F3D0)
 val PartialGreenText = Color(0xFF052E16)
 val LapseRed = Color(0xFFEF4444)
 
-/** Palette offered when creating/editing a habit. */
-val HabitPalette = listOf(
-    "#EF4444", "#F97316", "#EAB308", "#22C55E",
-    "#14B8A6", "#3B82F6", "#8B5CF6", "#EC4899",
-    "#64748B", "#78350F",
+/** Emoji offered when creating/editing a habit — each habit is represented by one of these. */
+val HabitEmojis = listOf(
+    "⭐", "📚", "🏃", "💧", "🧘", "💪", "🥗", "😴",
+    "🚭", "🎸", "🎨", "💻", "🚶", "🦷", "💰", "🌱",
 )
-
-fun colorFromHex(hex: String): Color = Color(android.graphics.Color.parseColor(hex))

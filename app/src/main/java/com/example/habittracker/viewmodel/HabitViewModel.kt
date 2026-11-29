@@ -89,7 +89,7 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
         kind: HabitKind,
         unit: HabitUnit,
         customUnit: String,
-        colorHex: String,
+        emoji: String,
         dailyGoal: Double,
         tallyStep: Int,
         motivation: String,
@@ -100,7 +100,7 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
             kind = kind,
             unit = unit,
             customUnit = customUnit.trim(),
-            colorHex = colorHex,
+            emoji = emoji,
             dailyGoal = dailyGoal,
             tallyStep = tallyStep,
             motivation = motivation.trim(),
@@ -163,4 +163,10 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
      * mark. WEAN habits: record a fail tally, turning the day red.
      */
     fun longPressDay(habitId: String, epochDay: Long) = commit { s -> Tally.longPress(s, habitId, epochDay) }
+
+    /**
+     * Double-tap on a day cell: wipe the day's mark, setting it back to N/A
+     * (undo for a misclick).
+     */
+    fun clearDay(habitId: String, epochDay: Long) = commit { s -> Tally.reset(s, habitId, epochDay) }
 }

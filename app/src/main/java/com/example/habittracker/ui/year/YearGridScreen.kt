@@ -4,7 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -44,6 +45,7 @@ import com.example.habittracker.data.dayCellLabel
 import com.example.habittracker.data.dayStatus
 import com.example.habittracker.data.unitLabel
 import com.example.habittracker.ui.common.CarrotStickFooter
+import com.example.habittracker.ui.common.StatsFooter
 import com.example.habittracker.ui.common.rememberPopScale
 import com.example.habittracker.ui.theme.LapseRed
 import com.example.habittracker.ui.theme.PartialGreen
@@ -59,9 +61,10 @@ private val MAX_CELL = 30.dp
  * Vertical one-page year view: months stacked Jan→Dec, all 31 day columns
  * sized to fit the screen width (no horizontal scrolling). Tap a day to tally
  * it (WEAN habits: mark it green/true). Long-press: WEAN records a red fail
- * tally; BUILD marks an untallied day as a red ✗ lapse (or untallies a
- * tallied day). Cells are green when the target is met, light green when done
- * but under target, red when lapsed.
+ * tally; BUILD marks an untallied day as a red lapse (or untallies a
+ * tallied day). Double-tap resets the day back to N/A (undo for a misclick).
+ * Cells are green when the target is met, light green when done but under
+ * target, red when lapsed.
  */
 @Composable
 fun YearGridScreen(
@@ -71,6 +74,7 @@ fun YearGridScreen(
     onYearChange: (Int) -> Unit,
     onDayTap: (Long) -> Unit,
     onDayLongPress: (Long) -> Unit,
+    onDayDoubleTap: (Long) -> Unit,
 ) {
     val today = LocalDate.now()
     val todayEpochDay = today.toEpochDay()
@@ -85,7 +89,7 @@ fun YearGridScreen(
                 Icon(Icons.Default.ChevronLeft, contentDescription = "Previous year")
             }
             Text(
-                text = "HABIT: ${habit.name}",
+                text = "${habit.emoji} ${habit.name}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -157,11 +161,12 @@ fun YearGridScreen(
                                 cell = cell,
                                 enabled = valid,
                                 status = status,
-                                label = if (valid) dayCellLabel(habit, status, entry) else null,
+                                label = if (valid) dayCellLabel(entry) else null,
                                 entry = if (valid) entry else null,
                                 isToday = isToday,
                                 onTap = { onDayTap(epochDay) },
                                 onLongPress = { onDayLongPress(epochDay) },
+                                onDoubleTap = { onDayDoubleTap(epochDay) },
                             )
                         }
                     }
@@ -169,6 +174,7 @@ fun YearGridScreen(
             }
         }
 
+        StatsFooter(habit, entries)
         CarrotStickFooter(habit)
     }
 }
@@ -184,6 +190,7 @@ private fun DayCell(
     isToday: Boolean,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
+    onDoubleTap: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val background = when {
@@ -214,7 +221,13 @@ private fun DayCell(
             .graphicsLayer(scaleX = pop, scaleY = pop)
             .border(borderWidth, borderColor)
             .background(animatedBackground)
-            .combinedClickable(enabled = enabled, onClick = onTap, onLongClick = onLongPress),
+            .pointerInput(enabled) {
+                detectTapGestures(
+                    onTap = { if (enabled) onTap() },
+                    onLongPress = { if (enabled) onLongPress() },
+                    onDoubleTap = { if (enabled) onDoubleTap() },
+                )
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (label != null) {

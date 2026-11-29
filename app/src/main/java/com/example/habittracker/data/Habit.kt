@@ -27,7 +27,8 @@ data class Habit(
     val unit: HabitUnit = HabitUnit.TIMES,
     /** Free-text unit label, only used when [unit] is [HabitUnit.CUSTOM] (e.g. "pages", "km"). */
     val customUnit: String = "",
-    val colorHex: String = "#3B82F6",
+    /** The emoji that represents this habit in the drawer, titles, and pickers. */
+    val emoji: String = "⭐",
     /** Target units per day; the goal line on the graph has this slope. 0 or negative for weaning off. */
     val dailyGoal: Double = 1.0,
     /** Units added to a day each time it is tapped (e.g. 10 for a "10 min meditation" tally). */
@@ -50,10 +51,11 @@ val Habit.unitInputLabel: String
 
 /**
  * One day's record for one habit — the day's **mark**. [value] is the tally
- * (units done; for WEAN habits, the number of times you slipped). [success]
- * marks an explicit green "true" day on a WEAN habit (tap), as opposed to a
- * fail tally (long-press). [lapsed] marks an explicit red ✗ "I failed this
- * day" on a BUILD habit (long-press on an untallied day).
+ * (units done; for WEAN habits, the number of times you slipped) and is what
+ * the day cell shows; the cell color carries the status. [success] marks an
+ * explicit green "true" day on a WEAN habit (tap), as opposed to a fail tally
+ * (long-press). [lapsed] marks an explicit red "I failed this day" on a BUILD
+ * habit (long-press on an untallied day).
  */
 @Serializable
 data class HabitEntry(

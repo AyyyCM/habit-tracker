@@ -33,7 +33,7 @@ class HabitStoreTest {
             name = "Reading",
             kind = HabitKind.WEAN,
             unit = HabitUnit.MINUTES,
-            colorHex = "#3B82F6",
+            emoji = "📚",
         )
         val store = HabitStore(
             habits = listOf(habit),
@@ -84,6 +84,8 @@ class HabitStoreTest {
         assertEquals(1, habit.tallyStep)
         assertEquals("", habit.customUnit)
         assertEquals("min", habit.unitLabel)
+        // The legacy colorHex key is ignored; the habit gets the default emoji.
+        assertEquals("⭐", habit.emoji)
     }
 
     @Test

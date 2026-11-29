@@ -19,11 +19,11 @@ enum class DayStatus {
  * with no mark is judged automatically up to and including today, while future
  * days are PENDING.
  *
- * - BUILD: an explicit lapse mark ([HabitEntry.lapsed]) is LAPSE (red ✗), a
+ * - BUILD: an explicit lapse mark ([HabitEntry.lapsed]) is LAPSE (red), a
  *   tally at/above [Habit.dailyGoal] is SUCCESS, a smaller tally is PARTIAL,
  *   a day with no tally is a LAPSE.
- * - WEAN: a green tick ([HabitEntry.success]) is SUCCESS, ANY fail tally is
- *   LAPSE (red), a day with no fail logged is clean (SUCCESS).
+ * - WEAN: a green "true" day ([HabitEntry.success]) is SUCCESS, ANY fail tally
+ *   is LAPSE (red), a day with no fail logged is clean (SUCCESS).
  */
 fun dayStatus(habit: Habit, epochDay: Long, entry: HabitEntry?, todayEpochDay: Long): DayStatus {
     if (epochDay < habit.createdEpochDay) return DayStatus.PENDING
@@ -45,11 +45,10 @@ fun dayStatus(habit: Habit, epochDay: Long, entry: HabitEntry?, todayEpochDay: L
     }
 }
 
-/** Symbol shown in a day cell: ✓ on any green day, ✗ on a red build miss, ✗+fail count on a red wean lapse, otherwise the tally count (build partial days). */
-fun dayCellLabel(habit: Habit, status: DayStatus, entry: HabitEntry?): String? = when {
-    status == DayStatus.SUCCESS -> "✓"
-    status == DayStatus.LAPSE && habit.kind == HabitKind.WEAN -> entry?.value?.let { "✗$it" } ?: "✗"
-    status == DayStatus.LAPSE -> "✗"
-    entry != null -> entry.value.toString()
-    else -> null
-}
+/**
+ * Text shown in a day cell: always the day's tally count (0 for an explicit
+ * lapse mark or a wean "true" day) — the cell's color carries the status
+ * (green / light green / red), never a tick or cross. Null when the day has
+ * no mark (N/A) or is pending.
+ */
+fun dayCellLabel(entry: HabitEntry?): String? = entry?.value?.toString()
