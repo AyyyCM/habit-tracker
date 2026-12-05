@@ -38,4 +38,27 @@ object TallyStats {
             allTime = sumInRange(habitId, entries, Long.MIN_VALUE, Long.MAX_VALUE),
         )
     }
+
+    /**
+     * Progress through the whole year, 0..1 — drives the boot progress bar.
+     * BUILD: the year's tally over the yearly target ([Habit.dailyGoal] × days in
+     * the year). WEAN: the share of elapsed days this year that are clean (no
+     * fail tally).
+     */
+    fun yearProgress(habit: Habit, entries: Map<String, HabitEntry>, todayEpochDay: Long): Float {
+        val today = LocalDate.ofEpochDay(todayEpochDay)
+        val year = Year.from(today)
+        val yearStart = year.atDay(1).toEpochDay()
+        val yearEnd = year.atDay(year.length()).toEpochDay()
+        val yearEntries = entries.values.filter { it.habitId == habit.id && it.epochDay in yearStart..yearEnd }
+        return if (habit.kind == HabitKind.WEAN) {
+            val elapsedDays = todayEpochDay - yearStart + 1
+            val failDays = yearEntries.count { !it.success }
+            (1f - failDays.toFloat() / elapsedDays).coerceIn(0f, 1f)
+        } else {
+            if (habit.dailyGoal <= 0) return 1f
+            val total = yearEntries.sumOf { it.value }
+            (total.toDouble() / (habit.dailyGoal * year.length())).toFloat().coerceIn(0f, 1f)
+        }
+    }
 }

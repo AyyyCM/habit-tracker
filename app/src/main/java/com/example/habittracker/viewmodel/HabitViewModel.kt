@@ -22,12 +22,20 @@ import java.io.File
 
 enum class ViewMode { YEAR, MONTH, GRAPH }
 
+/**
+ * The "paint brush" selected in the bottom brush bar. Tapping a day cell
+ * applies it: [PLUS] adds to the day (green), [MINUS] removes from it / marks
+ * a lapse (red), [ERASE] clears the day back to N/A.
+ */
+enum class DayBrush { PLUS, MINUS, ERASE }
+
 data class UiState(
     val habits: List<Habit> = emptyList(),
     val archivedHabits: List<Habit> = emptyList(),
     val activeHabitId: String? = null,
     val entries: Map<String, HabitEntry> = emptyMap(),
     val viewMode: ViewMode = ViewMode.MONTH,
+    val brush: DayBrush = DayBrush.PLUS,
     val themeMode: AppTheme = AppTheme.SYSTEM,
     val loaded: Boolean = false,
 ) {
@@ -59,6 +67,7 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
             activeHabitId = activeId,
             entries = store.entries,
             viewMode = current.viewMode,
+            brush = current.brush,
             themeMode = AppTheme.parse(store.settings.theme),
             loaded = true,
         )
@@ -77,6 +86,10 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setViewMode(mode: ViewMode) {
         _state.value = _state.value.copy(viewMode = mode)
+    }
+
+    fun setBrush(brush: DayBrush) {
+        _state.value = _state.value.copy(brush = brush)
     }
 
     fun setThemeMode(theme: AppTheme) {
@@ -152,21 +165,18 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Tap on a day cell. BUILD habits: add one tally step (e.g. +10 min).
-     * WEAN habits: mark the day green/"true".
+     * Tap on a day cell: apply the currently selected [DayBrush].
+     * PLUS — BUILD habits: add one tally step (e.g. +10 min); WEAN habits: mark
+     * the day green/"true". MINUS — BUILD habits: mark an untallied day as a
+     * failed lapse (red), remove one tally step from a tallied day, or clear a
+     * lapse mark; WEAN habits: record a fail tally, turning the day red.
+     * ERASE — wipe the day's mark, setting it back to N/A (undo for a misclick).
      */
-    fun tapDay(habitId: String, epochDay: Long) = commit { s -> Tally.tap(s, habitId, epochDay) }
-
-    /**
-     * Long-press on a day cell. BUILD habits: mark an untallied day as a failed
-     * lapse (red ✗), remove one tally step from a tallied day, or clear a lapse
-     * mark. WEAN habits: record a fail tally, turning the day red.
-     */
-    fun longPressDay(habitId: String, epochDay: Long) = commit { s -> Tally.longPress(s, habitId, epochDay) }
-
-    /**
-     * Double-tap on a day cell: wipe the day's mark, setting it back to N/A
-     * (undo for a misclick).
-     */
-    fun clearDay(habitId: String, epochDay: Long) = commit { s -> Tally.reset(s, habitId, epochDay) }
+    fun markDay(habitId: String, epochDay: Long) {
+        when (_state.value.brush) {
+            DayBrush.PLUS -> commit { s -> Tally.tap(s, habitId, epochDay) }
+            DayBrush.MINUS -> commit { s -> Tally.longPress(s, habitId, epochDay) }
+            DayBrush.ERASE -> commit { s -> Tally.reset(s, habitId, epochDay) }
+        }
+    }
 }

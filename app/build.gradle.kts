@@ -18,7 +18,7 @@ fun signingProp(name: String): String? =
 
 android {
     namespace = "com.example.habittracker"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.example.habittracker"
@@ -73,7 +73,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.material3:material3")
+    // 1.5.0 explicitly: the BOM pins 1.4.0, which lacks ButtonGroup/ToggleButton.
+    implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.animation:animation")
     debugImplementation("androidx.compose.ui:ui-tooling")

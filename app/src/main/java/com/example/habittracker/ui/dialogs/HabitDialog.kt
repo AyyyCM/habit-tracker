@@ -1,18 +1,10 @@
 package com.example.habittracker.ui.dialogs
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -26,18 +18,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.habittracker.data.Habit
 import com.example.habittracker.data.HabitKind
 import com.example.habittracker.data.HabitUnit
+import com.example.habittracker.ui.common.EmojiPicker
 import com.example.habittracker.ui.theme.HabitEmojis
 
 /** Create or edit a habit: name, build/wean kind, unit (with custom label), tally step, and emoji. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HabitDialog(
     title: String,
@@ -169,29 +158,7 @@ fun HabitDialog(
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                 )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    HabitEmojis.forEach { e ->
-                        val selected = emoji == e
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent)
-                                .border(
-                                    width = if (selected) 2.dp else 1.dp,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else Color.Gray,
-                                    shape = RoundedCornerShape(8.dp),
-                                )
-                                .clickable { emoji = e },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(e, style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                }
+                EmojiPicker(selected = emoji, onSelect = { emoji = it })
             }
         },
         confirmButton = {

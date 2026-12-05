@@ -2,9 +2,7 @@ package com.example.habittracker.ui.month
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -24,6 +23,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,9 +42,11 @@ import com.example.habittracker.data.HabitEntry
 import com.example.habittracker.data.HabitStore
 import com.example.habittracker.data.dayCellLabel
 import com.example.habittracker.data.dayStatus
+import com.example.habittracker.ui.common.BrushBar
 import com.example.habittracker.ui.common.CarrotStickFooter
 import com.example.habittracker.ui.common.StatsFooter
 import com.example.habittracker.ui.common.rememberPopScale
+import com.example.habittracker.viewmodel.DayBrush
 import com.example.habittracker.ui.theme.LapseRed
 import com.example.habittracker.ui.theme.PartialGreen
 import com.example.habittracker.ui.theme.PartialGreenText
@@ -61,19 +62,18 @@ private const val PAGE_COUNT = 1200 // +/- 50 years of months around today
 
 /**
  * Scrollable month view: swipe (or use the chevrons) horizontally to move
- * between months. Tap a day to tally it (WEAN habits: mark it green/true).
- * Long-press: WEAN records a red fail tally; BUILD marks an untallied day as a
- * red lapse (or untallies a tallied day). Double-tap resets the day back to
- * N/A (undo for a misclick). Cells are green when the target is met, light
+ * between months. Pick a brush in the bottom bar (green + / red − / eraser),
+ * then tap a day cell to apply it — a plain single tap, no long-press or
+ * double-tap gestures. Cells are green when the target is met, light
  * green when done but under target, red when lapsed.
  */
 @Composable
 fun MonthPagerScreen(
     habit: Habit,
     entries: Map<String, HabitEntry>,
-    onDayTap: (Long) -> Unit,
-    onDayLongPress: (Long) -> Unit,
-    onDayDoubleTap: (Long) -> Unit,
+    brush: DayBrush,
+    onBrushChange: (DayBrush) -> Unit,
+    onDayMark: (Long) -> Unit,
 ) {
     val anchor = YearMonth.now()
     val pagerState = rememberPagerState(initialPage = ANCHOR_PAGE) { PAGE_COUNT }
@@ -129,14 +129,13 @@ fun MonthPagerScreen(
                 entries = entries,
                 today = today,
                 todayEpochDay = todayEpochDay,
-                onDayTap = onDayTap,
-                onDayLongPress = onDayLongPress,
-                onDayDoubleTap = onDayDoubleTap,
+                onDayMark = onDayMark,
             )
         }
 
         StatsFooter(habit, entries)
         CarrotStickFooter(habit)
+        BrushBar(brush = brush, onSelect = onBrushChange)
     }
 }
 
@@ -147,9 +146,7 @@ private fun MonthGrid(
     entries: Map<String, HabitEntry>,
     today: LocalDate,
     todayEpochDay: Long,
-    onDayTap: (Long) -> Unit,
-    onDayLongPress: (Long) -> Unit,
-    onDayDoubleTap: (Long) -> Unit,
+    onDayMark: (Long) -> Unit,
 ) {
     val firstBlank = CalendarMath.firstWeekdayIndexMondayFirst(yearMonth.year, yearMonth.monthValue)
     val days = CalendarMath.daysInMonth(yearMonth.year, yearMonth.monthValue)
@@ -181,9 +178,7 @@ private fun MonthGrid(
                             label = dayCellLabel(entry),
                             entry = entry,
                             isToday = isToday,
-                            onTap = { onDayTap(epochDay) },
-                            onLongPress = { onDayLongPress(epochDay) },
-                            onDoubleTap = { onDayDoubleTap(epochDay) },
+                            onTap = { onDayMark(epochDay) },
                         )
                     }
                 }
@@ -205,8 +200,6 @@ private fun RowScope.MonthDayCell(
     entry: HabitEntry?,
     isToday: Boolean,
     onTap: () -> Unit,
-    onLongPress: () -> Unit,
-    onDoubleTap: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val background = when (status) {
@@ -221,28 +214,24 @@ private fun RowScope.MonthDayCell(
         DayStatus.PENDING -> scheme.onSurfaceVariant
         else -> Color.White
     }
-    // Springy pop whenever this day's mark changes (tap / long-press).
+    // Springy pop whenever this day's mark changes (brush tap).
     val pop = rememberPopScale(popKey, entry to status)
-    Box(
+    // Plain single tap via Surface's onClick — applying the selected brush.
+    // (Multi-tap gestures inside the pager missed taps on a fresh boot.)
+    Surface(
         modifier = Modifier
             .weight(1f)
             .aspectRatio(1f)
-            .graphicsLayer(scaleX = pop, scaleY = pop)
-            .border(
-                width = if (isToday) 2.dp else 0.5.dp,
-                color = if (isToday) scheme.primary else scheme.outlineVariant,
-            )
-            .background(animatedBackground)
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = { onTap() },
-                    onLongPress = { onLongPress() },
-                    onDoubleTap = { onDoubleTap() },
-                )
-            }
-            .padding(4.dp),
-        contentAlignment = Alignment.Center,
+            .graphicsLayer(scaleX = pop, scaleY = pop),
+        shape = RectangleShape,
+        color = animatedBackground,
+        border = BorderStroke(
+            width = if (isToday) 2.dp else 0.5.dp,
+            color = if (isToday) scheme.primary else scheme.outlineVariant,
+        ),
+        onClick = { onTap() },
     ) {
+        Box(Modifier.fillMaxSize().padding(4.dp), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -260,6 +249,7 @@ private fun RowScope.MonthDayCell(
                     color = textColor,
                 )
             }
+        }
         }
     }
 }

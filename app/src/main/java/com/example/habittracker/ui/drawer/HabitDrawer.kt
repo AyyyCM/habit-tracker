@@ -167,7 +167,7 @@ fun HabitDrawer(
 
             item {
                 Text(
-                    text = "Tap a day = tally  ·  long-press = fail / untally  ·  double-tap = reset to N/A",
+                    text = "Pick a brush in the bottom tray — ✓ tick, ✗ cross, ⌫ rubber — then tap a day to apply it",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),

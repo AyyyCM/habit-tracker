@@ -63,4 +63,38 @@ class TallyStatsTest {
         val s = TallyStats.summary("h1", emptyMap(), today)
         assertEquals(TallyStats.Summary(0, 0, 0, 0), s)
     }
+
+    // --- yearProgress: the boot progress bar's target (the whole year) ---
+
+    private val buildHabit = com.example.habittracker.data.Habit(id = "h1", name = "Reading", dailyGoal = 10.0, tallyStep = 5)
+    private val weanHabit = com.example.habittracker.data.Habit(
+        id = "h2", name = "Smoking", kind = com.example.habittracker.data.HabitKind.WEAN, dailyGoal = 2.0, tallyStep = 1,
+    )
+
+    @Test
+    fun `build year progress is the year's tally over the yearly target`() {
+        // 2026 has 365 days; goal 10/day → yearly target 3650.
+        assertEquals(0f, TallyStats.yearProgress(buildHabit, emptyMap(), today))
+        // 2026 has 365 days; entries this year: 5 + 1820 = 1825 → 1825/3650 = 0.5
+        val entries = mapOf(
+            HabitStore.entryKey("h1", day(2026, 11, 29)) to HabitEntry("h1", day(2026, 11, 29), 5),
+            HabitStore.entryKey("h1", day(2026, 1, 1)) to HabitEntry("h1", day(2026, 1, 1), 1820),
+            HabitStore.entryKey("h1", day(2025, 12, 31)) to HabitEntry("h1", day(2025, 12, 31), 9999), // last year: ignored
+        )
+        assertEquals(0.5f, TallyStats.yearProgress(buildHabit, entries, today), 0.001f)
+        // over the yearly target clamps to 1
+        val over = mapOf(HabitStore.entryKey("h1", day(2026, 6, 1)) to HabitEntry("h1", day(2026, 6, 1), 99999))
+        assertEquals(1f, TallyStats.yearProgress(buildHabit, over, today))
+    }
+
+    @Test
+    fun `wean year progress is the share of elapsed days that are clean`() {
+        // day 333 of 2026: 1 fail day out of 333 elapsed → 332/333
+        assertEquals(1f, TallyStats.yearProgress(weanHabit, emptyMap(), today))
+        val oneFail = mapOf(HabitStore.entryKey("h2", day(2026, 11, 29)) to HabitEntry("h2", day(2026, 11, 29), 1))
+        assertEquals(332f / 333f, TallyStats.yearProgress(weanHabit, oneFail, today), 0.001f)
+        // a success mark counts as clean
+        val success = mapOf(HabitStore.entryKey("h2", day(2026, 11, 29)) to HabitEntry("h2", day(2026, 11, 29), 0, success = true))
+        assertEquals(1f, TallyStats.yearProgress(weanHabit, success, today))
+    }
 }

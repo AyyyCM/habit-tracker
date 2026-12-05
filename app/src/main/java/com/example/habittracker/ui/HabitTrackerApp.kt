@@ -31,6 +31,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -53,7 +55,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.example.habittracker.data.Habit
+import com.example.habittracker.data.TallyStats
 import com.example.habittracker.data.unitLabel
+import com.example.habittracker.ui.common.ProgressShootBar
 import com.example.habittracker.ui.dialogs.HabitDialog
 import com.example.habittracker.ui.drawer.HabitDrawer
 import com.example.habittracker.ui.graph.GraphScreen
@@ -128,34 +132,45 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
 
     @Composable
     fun Content(modifier: Modifier) {
-        Box(modifier) {
-            when {
-                !state.loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                state.activeHabit == null -> Text(
-                    "No habits yet — open the ☰ menu and add one.",
-                    Modifier.align(Alignment.Center),
-                )
-                else -> when (state.viewMode) {
-                    ViewMode.YEAR -> YearGridScreen(
-                        habit = state.activeHabit!!,
-                        year = year,
-                        entries = state.entries,
-                        onYearChange = { year = it },
-                        onDayTap = { vm.tapDay(state.activeHabitId!!, it) },
-                        onDayLongPress = { vm.longPressDay(state.activeHabitId!!, it) },
-                        onDayDoubleTap = { vm.clearDay(state.activeHabitId!!, it) },
+        Column(modifier) {
+            // Cuphead-style boot bar: shoots from 0 to today's progress on open.
+            val habit = state.activeHabit
+            if (state.loaded && habit != null) {
+                val todayEpochDay = LocalDate.now().toEpochDay()
+                val progress = remember(habit.id, state.entries, todayEpochDay) {
+                    TallyStats.yearProgress(habit, state.entries, todayEpochDay)
+                }
+                ProgressShootBar(progress)
+            }
+            Box(Modifier.weight(1f)) {
+                when {
+                    !state.loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    state.activeHabit == null -> Text(
+                        "No habits yet — open the ☰ menu and add one.",
+                        Modifier.align(Alignment.Center),
                     )
-                    ViewMode.MONTH -> MonthPagerScreen(
-                        habit = state.activeHabit!!,
-                        entries = state.entries,
-                        onDayTap = { vm.tapDay(state.activeHabitId!!, it) },
-                        onDayLongPress = { vm.longPressDay(state.activeHabitId!!, it) },
-                        onDayDoubleTap = { vm.clearDay(state.activeHabitId!!, it) },
-                    )
-                    ViewMode.GRAPH -> GraphScreen(
-                        habit = state.activeHabit!!,
-                        entries = state.entries,
-                    )
+                    else -> when (state.viewMode) {
+                        ViewMode.YEAR -> YearGridScreen(
+                            habit = state.activeHabit!!,
+                            year = year,
+                            entries = state.entries,
+                            onYearChange = { year = it },
+                            brush = state.brush,
+                            onBrushChange = { vm.setBrush(it) },
+                            onDayMark = { vm.markDay(state.activeHabitId!!, it) },
+                        )
+                        ViewMode.MONTH -> MonthPagerScreen(
+                            habit = state.activeHabit!!,
+                            entries = state.entries,
+                            brush = state.brush,
+                            onBrushChange = { vm.setBrush(it) },
+                            onDayMark = { vm.markDay(state.activeHabitId!!, it) },
+                        )
+                        ViewMode.GRAPH -> GraphScreen(
+                            habit = state.activeHabit!!,
+                            entries = state.entries,
+                        )
+                    }
                 }
             }
         }
@@ -214,14 +229,23 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
         ) { padding ->
             if (landscape) {
                 Row(Modifier.fillMaxSize().padding(padding)) {
-                    SideRail(
-                        viewMode = state.viewMode,
-                        onMenu = { scope.launch { drawerState.open() } },
-                        onToggleView = {
-                            val next = ViewMode.entries[(state.viewMode.ordinal + 1) % ViewMode.entries.size]
-                            vm.setViewMode(next)
-                        },
-                    )
+                    NavigationRail {
+                        NavigationRailItem(
+                            selected = false,
+                            onClick = { scope.launch { drawerState.open() } },
+                            icon = { Icon(Icons.Default.Menu, contentDescription = "Open habits menu") },
+                            label = { Text("Habits") },
+                        )
+                        NavigationRailItem(
+                            selected = false,
+                            onClick = {
+                                val next = ViewMode.entries[(state.viewMode.ordinal + 1) % ViewMode.entries.size]
+                                vm.setViewMode(next)
+                            },
+                            icon = { Icon(viewIcon(state.viewMode), contentDescription = "Switch view (year / month / graph)") },
+                            label = { Text("View") },
+                        )
+                    }
                     Content(Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
@@ -331,31 +355,6 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                 TextButton(onClick = { showImportDialog = false; importError = false }) { Text("Cancel") }
             },
         )
-    }
-}
-
-/** Slim vertical rail shown instead of the top bar in landscape: menu + view toggle. */
-@Composable
-private fun SideRail(
-    viewMode: ViewMode,
-    onMenu: () -> Unit,
-    onToggleView: () -> Unit,
-) {
-    Column(
-        Modifier
-            .width(48.dp)
-            .fillMaxHeight()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        IconButton(onClick = onMenu) {
-            Icon(Icons.Default.Menu, contentDescription = "Open habits menu")
-        }
-        IconButton(onClick = onToggleView) {
-            Icon(viewIcon(viewMode), contentDescription = "Switch view (year / month / graph)")
-        }
     }
 }
 

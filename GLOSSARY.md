@@ -32,8 +32,12 @@ _Avoid_: entry, value, stamp
 The sums shown under the calendar: the **Daily target** plus the tally for the current week (Monday-first), month, year, and all time.
 _Avoid_: totals, counters, summary
 
+**Brush**:
+The marking tool picked in the bottom paint tray — green **✓ tick**, red **✗ cross**, or the **rubber** eraser (clears a day back to N/A). Tapping a day cell applies the selected brush.
+_Avoid_: pen, tool, mode
+
 **N/A day**:
-A day with no mark at all — double-tapping a day cell resets it to N/A, undoing a misclick so the day can be ticked off properly afterwards.
+A day with no mark at all — tapping a day cell with the eraser brush resets it to N/A, undoing a misclick so the day can be ticked off properly afterwards.
 _Avoid_: empty day, cleared day, reset
 
 **Lapse**:

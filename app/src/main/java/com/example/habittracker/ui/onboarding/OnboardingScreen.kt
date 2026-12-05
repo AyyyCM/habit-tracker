@@ -1,20 +1,13 @@
 package com.example.habittracker.ui.onboarding
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -29,13 +22,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.habittracker.data.HabitKind
 import com.example.habittracker.data.HabitUnit
+import com.example.habittracker.ui.common.EmojiPicker
 import com.example.habittracker.ui.theme.HabitEmojis
 
 /**
@@ -43,7 +35,6 @@ import com.example.habittracker.ui.theme.HabitEmojis
  * create your first habit (name, kind, unit, tally step, target, carrot/stick).
  * Saving lands the user in the calendar with that habit active.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingScreen(
     onSave: (
@@ -150,26 +141,7 @@ fun OnboardingScreen(
         )
 
         Text("Emoji", style = MaterialTheme.typography.labelMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            HabitEmojis.forEach { e ->
-                val selected = emoji == e
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent)
-                        .border(
-                            width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) MaterialTheme.colorScheme.primary else Color.Gray,
-                            shape = RoundedCornerShape(8.dp),
-                        )
-                        .clickable { emoji = e },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(e, style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
+        EmojiPicker(selected = emoji, onSelect = { emoji = it })
 
         Button(
             enabled = name.isNotBlank(),
