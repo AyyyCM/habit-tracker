@@ -13,6 +13,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Share
@@ -23,6 +27,10 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,6 +42,7 @@ import com.example.habittracker.ui.theme.AppTheme
 /**
  * The burger-menu side drawer: every habit, grouped into "building up"
  * and "weening off". Tapping a habit makes it the active calendar habit.
+ * Archived habits sit inside a collapsed "Archive" folder until expanded.
  */
 @Composable
 fun HabitDrawer(
@@ -49,6 +58,8 @@ fun HabitDrawer(
     onImport: () -> Unit,
     onThemeChange: (AppTheme) -> Unit,
 ) {
+    var archiveExpanded by remember { mutableStateOf(false) }
+
     ModalDrawerSheet {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -120,21 +131,38 @@ fun HabitDrawer(
 
             if (archivedHabits.isNotEmpty()) {
                 item {
-                    Text(
-                        text = "ARCHIVED",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
-                    )
-                }
-                items(archivedHabits, key = { "archived-${it.id}" }) { habit ->
                     NavigationDrawerItem(
-                        label = { Text(habit.name, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        label = { Text("Archive") },
                         selected = false,
-                        onClick = { onUnarchive(habit.id) },
-                        icon = { Icon(Icons.Default.Archive, contentDescription = null) },
+                        onClick = { archiveExpanded = !archiveExpanded },
+                        icon = {
+                            Icon(
+                                imageVector = if (archiveExpanded) Icons.Default.FolderOpen else Icons.Default.Folder,
+                                contentDescription = null,
+                            )
+                        },
+                        badge = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("${archivedHabits.size}")
+                                Icon(
+                                    imageVector = if (archiveExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = if (archiveExpanded) "Collapse archive" else "Expand archive",
+                                )
+                            }
+                        },
                         modifier = Modifier.padding(horizontal = 12.dp),
                     )
+                }
+                if (archiveExpanded) {
+                    items(archivedHabits, key = { "archived-${it.id}" }) { habit ->
+                        NavigationDrawerItem(
+                            label = { Text(habit.name, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                            selected = false,
+                            onClick = { onUnarchive(habit.id) },
+                            icon = { Icon(Icons.Default.Archive, contentDescription = null) },
+                            modifier = Modifier.padding(start = 36.dp, end = 12.dp),
+                        )
+                    }
                 }
             }
 
