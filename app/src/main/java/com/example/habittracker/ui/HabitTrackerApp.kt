@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ViewWeek
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.example.habittracker.data.Habit
 import com.example.habittracker.data.TallyStats
+import com.example.habittracker.data.WeekStats
 import com.example.habittracker.data.unitLabel
 import com.example.habittracker.ui.common.ProgressShootBar
 import com.example.habittracker.ui.dialogs.HabitDialog
@@ -63,6 +65,7 @@ import com.example.habittracker.ui.drawer.HabitDrawer
 import com.example.habittracker.ui.graph.GraphScreen
 import com.example.habittracker.ui.month.MonthPagerScreen
 import com.example.habittracker.ui.onboarding.OnboardingScreen
+import com.example.habittracker.ui.week.WeekScreen
 import com.example.habittracker.ui.year.YearGridScreen
 import com.example.habittracker.viewmodel.HabitViewModel
 import com.example.habittracker.viewmodel.UiState
@@ -74,6 +77,7 @@ import kotlinx.coroutines.launch
 private fun viewIcon(mode: ViewMode) = when (mode) {
     ViewMode.YEAR -> Icons.Default.GridView
     ViewMode.MONTH -> Icons.Default.CalendarMonth
+    ViewMode.WEEK -> Icons.Default.ViewWeek
     ViewMode.GRAPH -> Icons.AutoMirrored.Filled.ShowChart
 }
 
@@ -85,14 +89,14 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
     val context = LocalContext.current
 
     // Year and graph views run sideways (landscape) to use the full screen width;
-    // the month calendar stays in the natural (unspecified) orientation.
+    // the month calendar and the week page stay in the natural (unspecified) orientation.
     DisposableEffect(state.viewMode) {
         val activity = context as? ComponentActivity
         activity?.setRequestedOrientation(
-            if (state.viewMode == ViewMode.MONTH) {
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            } else {
+            if (state.viewMode == ViewMode.YEAR || state.viewMode == ViewMode.GRAPH) {
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         )
         onDispose {
@@ -133,12 +137,17 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
     @Composable
     fun Content(modifier: Modifier) {
         Column(modifier) {
-            // Cuphead-style boot bar: shoots from 0 to today's progress on open.
+            // Cuphead-style boot bar: shoots from 0 to today's progress on open —
+            // the week's progress on the week page, the year's everywhere else.
             val habit = state.activeHabit
             if (state.loaded && habit != null) {
                 val todayEpochDay = LocalDate.now().toEpochDay()
-                val progress = remember(habit.id, state.entries, todayEpochDay) {
-                    TallyStats.yearProgress(habit, state.entries, todayEpochDay)
+                val progress = remember(habit.id, state.entries, todayEpochDay, state.viewMode) {
+                    if (state.viewMode == ViewMode.WEEK) {
+                        WeekStats.progress(habit, state.entries, todayEpochDay).fraction
+                    } else {
+                        TallyStats.yearProgress(habit, state.entries, todayEpochDay)
+                    }
                 }
                 ProgressShootBar(progress)
             }
@@ -165,6 +174,12 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                             brush = state.brush,
                             onBrushChange = { vm.setBrush(it) },
                             onDayMark = { vm.markDay(state.activeHabitId!!, it) },
+                        )
+                        ViewMode.WEEK -> WeekScreen(
+                            habits = state.habits,
+                            entries = state.entries,
+                            onTap = { vm.tapToday(it) },
+                            onLongPress = { vm.longPressToday(it) },
                         )
                         ViewMode.GRAPH -> GraphScreen(
                             habit = state.activeHabit!!,
@@ -204,10 +219,10 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                     TopAppBar(
                         title = {
                             val habit = state.activeHabit
-                            if (habit != null) {
-                                Text("${habit.emoji} ${habit.name}  ·  ${habit.unitLabel}")
-                            } else {
-                                Text("Habit Calendar")
+                            when {
+                                state.viewMode == ViewMode.WEEK -> Text("Weekly tasks")
+                                habit != null -> Text("${habit.emoji} ${habit.name}  ·  ${habit.unitLabel}")
+                                else -> Text("Habit Calendar")
                             }
                         },
                         navigationIcon = {
@@ -220,7 +235,7 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                                 val next = ViewMode.entries[(state.viewMode.ordinal + 1) % ViewMode.entries.size]
                                 vm.setViewMode(next)
                             }) {
-                                Icon(viewIcon(state.viewMode), contentDescription = "Switch view (year / month / graph)")
+                                Icon(viewIcon(state.viewMode), contentDescription = "Switch view (year / month / week / graph)")
                             }
                         },
                     )
@@ -242,7 +257,7 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                                 val next = ViewMode.entries[(state.viewMode.ordinal + 1) % ViewMode.entries.size]
                                 vm.setViewMode(next)
                             },
-                            icon = { Icon(viewIcon(state.viewMode), contentDescription = "Switch view (year / month / graph)") },
+                            icon = { Icon(viewIcon(state.viewMode), contentDescription = "Switch view (year / month / week / graph)") },
                             label = { Text("View") },
                         )
                     }
@@ -258,8 +273,8 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
         HabitDialog(
             title = "New habit",
             onDismiss = { showAddHabit = false },
-            onSave = { name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent ->
-                vm.addHabit(name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent)
+            onSave = { name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent, weeklyGoal ->
+                vm.addHabit(name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent, weeklyGoal)
                 showAddHabit = false
             },
         )
@@ -270,7 +285,7 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
             title = "Edit habit",
             initial = editing,
             onDismiss = { editingHabit = null },
-            onSave = { name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent ->
+            onSave = { name, kind, unit, customUnit, emoji, dailyGoal, tallyStep, motivation, deterrent, weeklyGoal ->
                 vm.updateHabit(
                     editing.copy(
                         name = name.trim(),
@@ -279,6 +294,7 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                         customUnit = customUnit,
                         emoji = emoji,
                         dailyGoal = dailyGoal,
+                        weeklyGoal = weeklyGoal,
                         tallyStep = tallyStep,
                         motivation = motivation.trim(),
                         deterrent = deterrent.trim(),

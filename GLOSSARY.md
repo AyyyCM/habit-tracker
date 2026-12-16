@@ -32,6 +32,14 @@ _Avoid_: entry, value, stamp
 The sums shown under the calendar: the **Daily target** plus the tally for the current week (Monday-first), month, year, and all time.
 _Avoid_: totals, counters, summary
 
+**Weekly target**:
+The per-week goal shown on the **Week page** ("two gym sessions a week", "50 pages a week"). 0/unset means the **Daily target** × 7.
+_Avoid_: weekly quota, weekly goal (alone)
+
+**Week page**:
+The WEEK view: a single list of every habit as a **pill** whose background fill is the current week's progress (the loading bar), instead of the year-long calendar. Tap a pill to add one tally to today; long-press to undo.
+_Avoid_: weekly view, tasks page
+
 **Brush**:
 The marking tool picked in the bottom paint tray — green **✓ tick**, red **✗ cross**, or the **rubber** eraser (clears a day back to N/A). Tapping a day cell applies the selected brush.
 _Avoid_: pen, tool, mode

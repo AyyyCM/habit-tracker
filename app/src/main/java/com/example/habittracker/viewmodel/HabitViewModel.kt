@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-enum class ViewMode { YEAR, MONTH, GRAPH }
+enum class ViewMode { YEAR, MONTH, WEEK, GRAPH }
 
 /**
  * The "paint brush" selected in the bottom brush bar. Tapping a day cell
@@ -107,6 +107,7 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
         tallyStep: Int,
         motivation: String,
         deterrent: String,
+        weeklyGoal: Double = 0.0,
     ) {
         val habit = Habit(
             name = name.trim(),
@@ -115,6 +116,7 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
             customUnit = customUnit.trim(),
             emoji = emoji,
             dailyGoal = dailyGoal,
+            weeklyGoal = weeklyGoal,
             tallyStep = tallyStep,
             motivation = motivation.trim(),
             deterrent = deterrent.trim(),
@@ -178,5 +180,17 @@ class HabitViewModel(app: Application) : AndroidViewModel(app) {
             DayBrush.MINUS -> commit { s -> Tally.longPress(s, habitId, epochDay) }
             DayBrush.ERASE -> commit { s -> Tally.reset(s, habitId, epochDay) }
         }
+    }
+
+    /** Tap on a week-page pill: add one tally step to today (BUILD) or mark today clean (WEAN). */
+    fun tapToday(habitId: String) {
+        val today = java.time.LocalDate.now().toEpochDay()
+        commit { s -> Tally.tap(s, habitId, today) }
+    }
+
+    /** Long-press on a week-page pill: remove one tally step from today, or record a fail (WEAN). */
+    fun longPressToday(habitId: String) {
+        val today = java.time.LocalDate.now().toEpochDay()
+        commit { s -> Tally.longPress(s, habitId, today) }
     }
 }

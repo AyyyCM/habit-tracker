@@ -31,6 +31,8 @@ data class Habit(
     val emoji: String = "⭐",
     /** Target units per day; the goal line on the graph has this slope. 0 or negative for weaning off. */
     val dailyGoal: Double = 1.0,
+    /** Target units per week for the week page ("two gym sessions a week", "50 pages a week"). 0 = unset, meaning daily target × 7. */
+    val weeklyGoal: Double = 0.0,
     /** Units added to a day each time it is tapped (e.g. 10 for a "10 min meditation" tally). */
     val tallyStep: Int = 1,
     /** The carrot: why you want this habit (e.g. "get stronger"). */
@@ -48,6 +50,10 @@ val Habit.unitLabel: String
 /** Label for value inputs ("Minutes", "Times done", or the custom text). */
 val Habit.unitInputLabel: String
     get() = if (unit == HabitUnit.CUSTOM) customUnit.ifBlank { "Amount" } else unit.inputLabel
+
+/** The per-week goal: the explicit [Habit.weeklyGoal] when set, else the daily target × 7. */
+val Habit.weeklyTarget: Double
+    get() = if (weeklyGoal > 0) weeklyGoal else dailyGoal * 7
 
 /**
  * One day's record for one habit — the day's **mark**. [value] is the tally

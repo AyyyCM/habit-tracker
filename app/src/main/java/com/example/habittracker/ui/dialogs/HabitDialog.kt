@@ -42,6 +42,7 @@ fun HabitDialog(
         tallyStep: Int,
         motivation: String,
         deterrent: String,
+        weeklyGoal: Double,
     ) -> Unit,
     onDelete: (() -> Unit)? = null,
     onArchive: (() -> Unit)? = null,
@@ -54,6 +55,7 @@ fun HabitDialog(
     var goalText by remember(initial) {
         mutableStateOf(initial?.dailyGoal?.toString() ?: if (initial?.kind == HabitKind.WEAN) "0" else "1")
     }
+    var weeklyGoalText by remember(initial) { mutableStateOf(initial?.weeklyGoal?.toString() ?: "0") }
     var tallyText by remember(initial) { mutableStateOf(initial?.tallyStep?.toString() ?: "1") }
     var motivation by remember(initial) { mutableStateOf(initial?.motivation ?: "") }
     var deterrent by remember(initial) { mutableStateOf(initial?.deterrent ?: "") }
@@ -136,6 +138,16 @@ fun HabitDialog(
                         .padding(top = 12.dp),
                 )
                 OutlinedTextField(
+                    value = weeklyGoalText,
+                    onValueChange = { weeklyGoalText = it.filter { c -> c.isDigit() || c == '.' || c == '-' }.take(8) },
+                    label = { Text("Weekly target ($unitLabel/week on the week page — 0 = daily target × 7, e.g. 2 gym sessions or 50 pages a week)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp),
+                )
+                OutlinedTextField(
                     value = motivation,
                     onValueChange = { motivation = it.take(120) },
                     label = { Text("Motivation (carrot — why you want this)") },
@@ -175,6 +187,7 @@ fun HabitDialog(
                         tallyText.toIntOrNull()?.coerceAtLeast(1) ?: 1,
                         motivation,
                         deterrent,
+                        weeklyGoalText.toDoubleOrNull() ?: 0.0,
                     )
                 },
             ) {
