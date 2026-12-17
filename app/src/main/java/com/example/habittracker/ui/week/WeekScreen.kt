@@ -184,7 +184,8 @@ private fun WeekPill(
                 Text(
                     text = rightLabel + if (done) " ✓" else "",
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (done) Color.White else scheme.onSurfaceVariant,
+                    // Keep the count readable on top of the green fill.
+                    color = if (done) Color.White else scheme.onSurface,
                     fontWeight = if (done) FontWeight.Bold else FontWeight.Normal,
                 )
             }

@@ -37,7 +37,7 @@ The per-week goal shown on the **Week page** ("two gym sessions a week", "50 pag
 _Avoid_: weekly quota, weekly goal (alone)
 
 **Week page**:
-The WEEK view: a single list of every habit as a **pill** whose background fill is the current week's progress (the loading bar), instead of the year-long calendar. Tap a pill to add one tally to today; long-press to undo.
+The "Weekly tasks" section in the burger menu (not part of the year/month/graph view cycle): a single list of every habit as a **pill** whose background fill is the current week's progress — the pill itself is the loading bar, so the page has no top boot bar. Tap a pill to add one tally to today; long-press to undo.
 _Avoid_: weekly view, tasks page
 
 **Brush**:

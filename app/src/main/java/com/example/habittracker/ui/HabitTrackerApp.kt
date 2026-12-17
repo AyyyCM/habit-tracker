@@ -57,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.example.habittracker.data.Habit
 import com.example.habittracker.data.TallyStats
-import com.example.habittracker.data.WeekStats
 import com.example.habittracker.data.unitLabel
 import com.example.habittracker.ui.common.ProgressShootBar
 import com.example.habittracker.ui.dialogs.HabitDialog
@@ -79,6 +78,14 @@ private fun viewIcon(mode: ViewMode) = when (mode) {
     ViewMode.MONTH -> Icons.Default.CalendarMonth
     ViewMode.WEEK -> Icons.Default.ViewWeek
     ViewMode.GRAPH -> Icons.AutoMirrored.Filled.ShowChart
+}
+
+/** The calendar views the top-right button cycles through; the week page is a burger-menu section, not a cycle step. */
+private val calendarViews = listOf(ViewMode.YEAR, ViewMode.MONTH, ViewMode.GRAPH)
+
+private fun nextView(current: ViewMode): ViewMode {
+    val i = calendarViews.indexOf(current)
+    return calendarViews[(i + 1).coerceAtLeast(0) % calendarViews.size]
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -137,17 +144,13 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
     @Composable
     fun Content(modifier: Modifier) {
         Column(modifier) {
-            // Cuphead-style boot bar: shoots from 0 to today's progress on open —
-            // the week's progress on the week page, the year's everywhere else.
+            // Cuphead-style boot bar: shoots from 0 to today's year progress on open.
+            // Hidden on the week page — there each pill is its own loading bar.
             val habit = state.activeHabit
-            if (state.loaded && habit != null) {
+            if (state.loaded && habit != null && state.viewMode != ViewMode.WEEK) {
                 val todayEpochDay = LocalDate.now().toEpochDay()
-                val progress = remember(habit.id, state.entries, todayEpochDay, state.viewMode) {
-                    if (state.viewMode == ViewMode.WEEK) {
-                        WeekStats.progress(habit, state.entries, todayEpochDay).fraction
-                    } else {
-                        TallyStats.yearProgress(habit, state.entries, todayEpochDay)
-                    }
+                val progress = remember(habit.id, state.entries, todayEpochDay) {
+                    TallyStats.yearProgress(habit, state.entries, todayEpochDay)
                 }
                 ProgressShootBar(progress)
             }
@@ -199,8 +202,15 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                 archivedHabits = state.archivedHabits,
                 activeHabitId = state.activeHabitId,
                 themeMode = state.themeMode,
+                viewMode = state.viewMode,
                 onSelectHabit = { id ->
                     vm.setActiveHabit(id)
+                    // Picking a habit leaves the week page for its calendar.
+                    if (state.viewMode == ViewMode.WEEK) vm.setViewMode(ViewMode.MONTH)
+                    scope.launch { drawerState.close() }
+                },
+                onShowWeek = {
+                    vm.setViewMode(ViewMode.WEEK)
                     scope.launch { drawerState.close() }
                 },
                 onAddHabit = { showAddHabit = true },
@@ -231,11 +241,8 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                             }
                         },
                         actions = {
-                            IconButton(onClick = {
-                                val next = ViewMode.entries[(state.viewMode.ordinal + 1) % ViewMode.entries.size]
-                                vm.setViewMode(next)
-                            }) {
-                                Icon(viewIcon(state.viewMode), contentDescription = "Switch view (year / month / week / graph)")
+                            IconButton(onClick = { vm.setViewMode(nextView(state.viewMode)) }) {
+                                Icon(viewIcon(state.viewMode), contentDescription = "Switch view (year / month / graph)")
                             }
                         },
                     )
@@ -253,11 +260,8 @@ fun HabitTrackerApp(state: UiState, vm: HabitViewModel) {
                         )
                         NavigationRailItem(
                             selected = false,
-                            onClick = {
-                                val next = ViewMode.entries[(state.viewMode.ordinal + 1) % ViewMode.entries.size]
-                                vm.setViewMode(next)
-                            },
-                            icon = { Icon(viewIcon(state.viewMode), contentDescription = "Switch view (year / month / week / graph)") },
+                            onClick = { vm.setViewMode(nextView(state.viewMode)) },
+                            icon = { Icon(viewIcon(state.viewMode), contentDescription = "Switch view (year / month / graph)") },
                             label = { Text("View") },
                         )
                     }

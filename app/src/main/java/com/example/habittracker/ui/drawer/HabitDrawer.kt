@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ViewWeek
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,19 +39,23 @@ import com.example.habittracker.data.Habit
 import com.example.habittracker.data.HabitKind
 import com.example.habittracker.data.unitLabel
 import com.example.habittracker.ui.theme.AppTheme
+import com.example.habittracker.viewmodel.ViewMode
 
 /**
- * The burger-menu side drawer: every habit, grouped into "building up"
- * and "weening off". Tapping a habit makes it the active calendar habit.
- * Archived habits sit inside a collapsed "Archive" folder until expanded.
+ * The burger-menu side drawer: the "Weekly tasks" section up top, then every
+ * habit grouped into "building up" and "weening off". Tapping a habit makes
+ * it the active calendar habit. Archived habits sit inside a collapsed
+ * "Archive" folder until expanded.
  */
 @Composable
 fun HabitDrawer(
     habits: List<Habit>,
     archivedHabits: List<Habit>,
     activeHabitId: String?,
+    viewMode: ViewMode,
     themeMode: AppTheme,
     onSelectHabit: (String) -> Unit,
+    onShowWeek: () -> Unit,
     onAddHabit: () -> Unit,
     onEditHabit: (Habit) -> Unit,
     onUnarchive: (String) -> Unit,
@@ -78,6 +83,16 @@ fun HabitDrawer(
         }
 
         LazyColumn {
+            item {
+                NavigationDrawerItem(
+                    label = { Text("Weekly tasks") },
+                    selected = viewMode == ViewMode.WEEK,
+                    onClick = onShowWeek,
+                    icon = { Icon(Icons.Default.ViewWeek, contentDescription = null) },
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
+            }
+
             val build = habits.filter { it.kind == HabitKind.BUILD }
             val wean = habits.filter { it.kind == HabitKind.WEAN }
 
