@@ -1,0 +1,37 @@
+name: Auto-tag release
+
+# On every push to main, read versionName from app/build.gradle.kts and, if no
+# matching v* tag exists yet, create and push it. The tag push then triggers
+# the Release workflow (release.yml), which builds the signed APK and
+# publishes the GitHub Release. Idempotent: re-pushing main without a version
+# bump does nothing.
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag the release if versionName is new
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          TAG="v$VERSION"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already exists, nothing to do"
+          else
+            git tag -a "$TAG" -m "Release $TAG"
+            git push origin "$TAG"
+            echo "Pushed $TAG"
+          fi
