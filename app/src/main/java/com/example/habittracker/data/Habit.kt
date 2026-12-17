@@ -16,6 +16,10 @@ enum class HabitKind(val label: String) {
 enum class HabitUnit(val label: String, val inputLabel: String) {
     MINUTES("min", "Minutes"),
     TIMES("times", "Times done"),
+    PAGES("pages", "Pages"),
+    KM("km", "Kilometers"),
+    FLUID("glasses", "Fluid (glasses)"),
+    WEIGHT("kg", "Weight (kg)"),
     CUSTOM("custom", "Amount"),
 }
 

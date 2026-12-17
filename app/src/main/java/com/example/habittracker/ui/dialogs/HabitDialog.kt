@@ -24,6 +24,7 @@ import com.example.habittracker.data.Habit
 import com.example.habittracker.data.HabitKind
 import com.example.habittracker.data.HabitUnit
 import com.example.habittracker.ui.common.EmojiPicker
+import com.example.habittracker.ui.common.UnitDropdown
 import com.example.habittracker.ui.theme.HabitEmojis
 
 /** Create or edit a habit: name, build/wean kind, unit (with custom label), tally step, and emoji. */
@@ -92,20 +93,12 @@ fun HabitDialog(
                         )
                     }
                 }
-                Text(
-                    "Track by",
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                UnitDropdown(
+                    unit = unit,
+                    customUnit = customUnit,
+                    onUnitChange = { unit = it },
+                    modifier = Modifier.padding(top = 12.dp),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HabitUnit.entries.forEach { u ->
-                        FilterChip(
-                            selected = unit == u,
-                            onClick = { unit = u },
-                            label = { Text(u.label) },
-                        )
-                    }
-                }
                 if (unit == HabitUnit.CUSTOM) {
                     OutlinedTextField(
                         value = customUnit,

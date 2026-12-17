@@ -9,7 +9,7 @@ A recurring behaviour to track, with an **Emoji**, a **Kind**, a **Daily target*
 _Avoid_: routine, goal (alone)
 
 **Emoji**:
-The single emoji that represents a **Habit** in the drawer, titles, and pickers (chosen from a fixed palette when creating/editing).
+The single emoji that represents a **Habit** in the drawer, titles, and pickers (picked from a palette or typed freely when creating/editing).
 _Avoid_: color, icon, avatar
 
 **Kind**:

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.example.habittracker.data.HabitKind
 import com.example.habittracker.data.HabitUnit
 import com.example.habittracker.ui.common.EmojiPicker
+import com.example.habittracker.ui.common.UnitDropdown
 import com.example.habittracker.ui.theme.HabitEmojis
 
 /**
@@ -93,12 +94,7 @@ fun OnboardingScreen(
             }
         }
 
-        Text("Track by", style = MaterialTheme.typography.labelMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HabitUnit.entries.forEach { u ->
-                FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(u.label) })
-            }
-        }
+        UnitDropdown(unit = unit, customUnit = customUnit, onUnitChange = { unit = it })
         if (unit == HabitUnit.CUSTOM) {
             OutlinedTextField(
                 value = customUnit,
