@@ -19,18 +19,14 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-        with:
-          # The action's own `sdkmanager --licenses` dies on the interactive
-          # prompt; accept licenses ourselves with `yes |` below instead.
-          accept-android-sdk-licenses: false
-
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
-
-      - name: Android SDK packages
+      # The runner image ships the Android SDK ($ANDROID_HOME) with cmdline-tools;
+      # install the needed packages directly instead of android-actions/setup-android,
+      # whose default `tools` package no longer exists in current SDKs.
+      - name: Android SDK licenses and packages
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1)
+          yes | "$SDKMANAGER" --licenses
+          yes | "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Decode release keystore
