@@ -28,15 +28,28 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Tag the release if versionName is new
+        id: tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
           TAG="v$VERSION"
           if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "created=false" >> "$GITHUB_OUTPUT"
             echo "$TAG already exists, nothing to do"
           else
             git tag -a "$TAG" -m "Release $TAG"
             git push origin "$TAG"
+            echo "created=true" >> "$GITHUB_OUTPUT"
             echo "Pushed $TAG"
           fi
+
+      # A tag pushed with GITHUB_TOKEN does not fire the tag-push event, so
+      # dispatch the Release workflow explicitly for the new tag.
+      - name: Dispatch the release workflow for the new tag
+        if: steps.tag.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          gh workflow run release.yml --ref "v$VERSION"

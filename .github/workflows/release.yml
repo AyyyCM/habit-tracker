@@ -4,6 +4,9 @@ on:
   push:
     tags:
       - "v*"
+  # Manual/auto dispatch (e.g. from the auto-tag workflow) — a tag pushed with
+  # GITHUB_TOKEN does not itself trigger the push event.
+  workflow_dispatch:
 
 jobs:
   build:
@@ -17,6 +20,13 @@ jobs:
           java-version: "17"
 
       - uses: android-actions/setup-android@v3
+        with:
+          # The action's own `sdkmanager --licenses` dies on the interactive
+          # prompt; accept licenses ourselves with `yes |` below instead.
+          accept-android-sdk-licenses: false
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
 
       - name: Android SDK packages
         run: |
